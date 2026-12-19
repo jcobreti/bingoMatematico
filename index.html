@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bingo Matemático — Pizarra Digital</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: var(--panel);
+      border-bottom: 2px solid var(--panel-light);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+      color: var(--text);
+      background: var(--panel-light);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 1.35rem;
+      padding: 16px 28px;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #0f172a;
+      font-size: 1.05rem;
+      padding: 12px 18px;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      padding: 18px 24px;
+      overflow: hidden;
+    }
+
+    .card {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--panel-light);
+      overflow: hidden;
+    }
+
+    .stage {
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+
+    .status-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.15rem;
+      color: var(--muted);
+    }
+
+    .operation-box {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #0b1222;
+      border-radius: 16px;
+      margin: 16px 0;
+      padding: 20px;
+      border: 2px dashed var(--panel-light);
+    }
+
+    .operation-text {
+      font-size: clamp(2.8rem, 6vw, 5.5rem);
+      font-weight: 800;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .answer-badge {
+      margin-top: 20px;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      font-weight: 800;
+      color: #0f172a;
+      background: var(--success);
+      padding: 8px 34px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: all 0.25s ease;
+    }
+
+    .answer-badge.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .controls {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .recent-bar {
+      width: 100%;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--panel-light);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    .recent-label {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .recent-chip {
+      background: var(--panel-light);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .board-header h2 {
+      font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    .board-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
+    }
+
+    .cell {
+      background: #0b1222;
+      border: 1px solid var(--panel-light);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1rem, 1.5vw, 1.45rem);
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+
+    .cell:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .cell.drawn {
+      background: var(--success);
+      color: #052e16;
+      border-color: #4ade80;
+    }
+
+    .cell.current {
+      background: var(--warning);
+      color: #451a03;
+      border-color: #fcd34d;
+      transform: scale(1.06);
+      z-index: 2;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 2px solid var(--accent);
+      border-radius: 18px;
+      padding: 28px 36px;
+      text-align: center;
+      min-width: 320px;
+      max-width: 90vw;
+    }
+
+    .modal-num {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .modal-op {
+      font-size: 2.2rem;
+      font-weight: 700;
+      margin: 14px 0 22px;
+    }
+
+    .modal-status {
+      margin-bottom: 18px;
+      font-size: 1.05rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      body {
+        height: auto;
+        overflow: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bingo Matemático</h1>
+    <div class="header-actions">
+      <label class="btn" for="jsonInput">Cargar JSON</label>
+      <input type="file" id="jsonInput" accept=".json" hidden />
+      <button class="btn btn-danger" id="resetBtn">Reiniciar</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card stage">
+      <div class="status-bar">
+        <span id="counter">Bolas sacadas: 0 / 90</span>
+        <span id="remaining">Quedan: 90</span>
+      </div>
+
+      <div class="operation-box">
+        <div class="operation-text" id="operationText">Pulsa «Sacar bola»</div>
+        <div class="answer-badge" id="answerBadge">—</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="drawBtn">Sacar bola</button>
+        <button class="btn btn-warning" id="toggleAnswerBtn" disabled>Mostrar resultado</button>
+      </div>
+
+      <div class="recent-bar" id="recentBar">
+        <span class="recent-label">Últimas:</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="board-header">
+        <h2>Tablero (pulsa cualquier número para comprobar)</h2>
+        <button class="btn btn-warning" id="revealBoardBtn">¡Bingo! Mostrar tablero</button>
+      </div>
+      <div class="board-grid" id="boardGrid"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-num" id="modalNum">1</div>
+      <div class="modal-op" id="modalOp">100 : 100</div>
+      <div class="modal-status" id="modalStatus">No ha salido aún</div>
+      <button class="btn btn-primary" id="closeModalBtn">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_DATA = [
+      { numero: 1, operacion: "100 : 100", respuesta: 1 },
+      { numero: 2, operacion: "4·2 - 6", respuesta: 2 },
+      { numero: 3, operacion: "27 : 9", respuesta: 3 },
+      { numero: 4, operacion: "√16", respuesta: 4 },
+      { numero: 5, operacion: "100 : 20", respuesta: 5 },
+      { numero: 6, operacion: "1 · 2 · 3", respuesta: 6 },
+      { numero: 7, operacion: "√49", respuesta: 7 },
+      { numero: 8, operacion: "2³", respuesta: 8 },
+      { numero: 9, operacion: "3²", respuesta: 9 },
+      { numero: 10, operacion: "100 : 10", respuesta: 10 },
+      { numero: 11, operacion: "7·2 - 3", respuesta: 11 },
+      { numero: 12, operacion: "2² · 3", respuesta: 12 },
+      { numero: 13, operacion: "√169", respuesta: 13 },
+      { numero: 14, operacion: "8 + 7 - 1", respuesta: 14 },
+      { numero: 15, operacion: "75 : 5", respuesta: 15 },
+      { numero: 16, operacion: "2⁴", respuesta: 16 },
+      { numero: 17, operacion: "5·4 - 3", respuesta: 17 },
+      { numero: 18, operacion: "2 · 3²", respuesta: 18 },
+      { numero: 19, operacion: "7·3 - 2", respuesta: 19 },
+      { numero: 20, operacion: "100 : 5", respuesta: 20 },
+      { numero: 21, operacion: "4 + 8 + 9", respuesta: 21 },
+      { numero: 22, operacion: "11 · 2", respuesta: 22 },
+      { numero: 23, operacion: "Primer primo > 20", respuesta: 23 },
+      { numero: 24, operacion: "2³ · 3", respuesta: 24 },
+      { numero: 25, operacion: "100 : 4", respuesta: 25 },
+      { numero: 26, operacion: "4·6 + 2", respuesta: 26 },
+      { numero: 27, operacion: "3³", respuesta: 27 },
+      { numero: 28, operacion: "2² · 7", respuesta: 28 },
+      { numero: 29, operacion: "2·3·5 - 1", respuesta: 29 },
+      { numero: 30, operacion: "90 : 3", respuesta: 30 },
+      { numero: 31, operacion: "Primer primo > 30", respuesta: 31 },
+      { numero: 32, operacion: "2⁵", respuesta: 32 },
+      { numero: 33, operacion: "11 · 3", respuesta: 33 },
+      { numero: 34, operacion: "17 · 2", respuesta: 34 },
+      { numero: 35, operacion: "6² - 1", respuesta: 35 },
+      { numero: 36, operacion: "2² · 3²", respuesta: 36 },
+      { numero: 37, operacion: "5·8 - 3", respuesta: 37 },
+      { numero: 38, operacion: "19 · 2", respuesta: 38 },
+      { numero: 39, operacion: "13 · 3", respuesta: 39 },
+      { numero: 40, operacion: "2³ · 5", respuesta: 40 },
+      { numero: 41, operacion: "11·4 - 3", respuesta: 41 },
+      { numero: 42, operacion: "2·3·7", respuesta: 42 },
+      { numero: 43, operacion: "7² - 6", respuesta: 43 },
+      { numero: 44, operacion: "88 : 2", respuesta: 44 },
+      { numero: 45, operacion: "3² · 5", respuesta: 45 },
+      { numero: 46, operacion: "5·10 - 4", respuesta: 46 },
+      { numero: 47, operacion: "6² + 11", respuesta: 47 },
+      { numero: 48, operacion: "2⁴ · 3", respuesta: 48 },
+      { numero: 49, operacion: "7²", respuesta: 49 },
+      { numero: 50, operacion: "100 : 2", respuesta: 50 },
+      { numero: 51, operacion: "17 · 3", respuesta: 51 },
+      { numero: 52, operacion: "2³·7 - 4", respuesta: 52 },
+      { numero: 53, operacion: "Primer primo > 50", respuesta: 53 },
+      { numero: 54, operacion: "2 · 3³", respuesta: 54 },
+      { numero: 55, operacion: "8·7 - 1", respuesta: 55 },
+      { numero: 56, operacion: "2³ · 7", respuesta: 56 },
+      { numero: 57, operacion: "9·7 - 6", respuesta: 57 },
+      { numero: 58, operacion: "11·5 + 3", respuesta: 58 },
+      { numero: 59, operacion: "6·9 + 5", respuesta: 59 },
+      { numero: 60, operacion: "2²·3·5", respuesta: 60 },
+      { numero: 61, operacion: "6·10 + 1", respuesta: 61 },
+      { numero: 62, operacion: "31 · 2", respuesta: 62 },
+      { numero: 63, operacion: "3² · 7", respuesta: 63 },
+      { numero: 64, operacion: "2⁶", respuesta: 64 },
+      { numero: 65, operacion: "13 · 5", respuesta: 65 },
+      { numero: 66, operacion: "11 · 6", respuesta: 66 },
+      { numero: 67, operacion: "8² + 3", respuesta: 67 },
+      { numero: 68, operacion: "34 · 2", respuesta: 68 },
+      { numero: 69, operacion: "23 · 3", respuesta: 69 },
+      { numero: 70, operacion: "2·5·7", respuesta: 70 },
+      { numero: 71, operacion: "7·10 + 1", respuesta: 71 },
+      { numero: 72, operacion: "2³ · 3²", respuesta: 72 },
+      { numero: 73, operacion: "15·5 - 2", respuesta: 73 },
+      { numero: 74, operacion: "37 · 2", respuesta: 74 },
+      { numero: 75, operacion: "5² · 3", respuesta: 75 },
+      { numero: 76, operacion: "8·10 - 4", respuesta: 76 },
+      { numero: 77, operacion: "11 · 7", respuesta: 77 },
+      { numero: 78, operacion: "9² - 3", respuesta: 78 },
+      { numero: 79, operacion: "2⁴·5 - 1", respuesta: 79 },
+      { numero: 80, operacion: "100 - 20", respuesta: 80 },
+      { numero: 81, operacion: "3⁴", respuesta: 81 },
+      { numero: 82, operacion: "41 · 2", respuesta: 82 },
+      { numero: 83, operacion: "Primer primo > 80", respuesta: 83 },
+      { numero: 84, operacion: "17·5 - 1", respuesta: 84 },
+      { numero: 85, operacion: "4²·5 + 5", respuesta: 85 },
+      { numero: 86, operacion: "3²·10 - 4", respuesta: 86 },
+      { numero: 87, operacion: "29 · 3", respuesta: 87 },
+      { numero: 88, operacion: "11 · 8", respuesta: 88 },
+      { numero: 89, operacion: "2·3²·5 - 1", respuesta: 89 },
+      { numero: 90, operacion: "10² - 10", respuesta: 90 }
+    ];
+
+    let questions = [...DEFAULT_DATA];
+    let pool = [];
+    let drawn = [];
+    let current = null;
+    let answerVisible = false;
+    let boardRevealed = false;
+
+    const boardGrid = document.getElementById("boardGrid");
+    const operationText = document.getElementById("operationText");
+    const answerBadge = document.getElementById("answerBadge");
+    const counter = document.getElementById("counter");
+    const remaining = document.getElementById("remaining");
+    const recentBar = document.getElementById("recentBar");
+    const drawBtn = document.getElementById("drawBtn");
+    const toggleAnswerBtn = document.getElementById("toggleAnswerBtn");
+    const revealBoardBtn = document.getElementById("revealBoardBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const jsonInput = document.getElementById("jsonInput");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalNum = document.getElementById("modalNum");
+    const modalOp = document.getElementById("modalOp");
+    const modalStatus = document.getElementById("modalStatus");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+
+    function initGame() {
+      pool = [...questions].sort(() => Math.random() - 0.5);
+      drawn = [];
+      current = null;
+      answerVisible = false;
+      boardRevealed = false;
+      operationText.textContent = "Pulsa «Sacar bola»";
+      answerBadge.textContent = "—";
+      answerBadge.classList.remove("visible");
+      toggleAnswerBtn.disabled = true;
+      toggleAnswerBtn.textContent = "Mostrar resultado";
+      revealBoardBtn.textContent = "¡Bingo! Mostrar tablero";
+      drawBtn.disabled = false;
+      updateUI();
+    }
+
+    function renderBoard() {
+      boardGrid.innerHTML = "";
+      const sorted = [...questions].sort((a, b) => a.numero - b.numero);
+      sorted.forEach(item => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.textContent = item.numero;
+        if (boardRevealed) {
+          if (drawn.some(d => d.numero === item.numero)) cell.classList.add("drawn");
+          if (current && current.numero === item.numero) cell.classList.add("current");
+        }
+        cell.addEventListener("click", () => openModal(item));
+        boardGrid.appendChild(cell);
+      });
+    }
+
+    function updateUI() {
+      const total = questions.length;
+      counter.textContent = `Bolas sacadas: ${drawn.length} / ${total}`;
+      remaining.textContent = `Quedan: ${pool.length}`;
+      renderBoard();
+
+      const recent = drawn.slice(-5).reverse();
+      recentBar.innerHTML = '<span class="recent-label">Últimas:</span>';
+      recent.forEach(r => {
+        const chip = document.createElement("span");
+        chip.className = "recent-chip";
+        chip.textContent = boardRevealed ? `${r.numero} (${r.operacion})` : `${r.operacion}`;
+        recentBar.appendChild(chip);
+      });
+    }
+
+    function drawNext() {
+      if (pool.length === 0) {
+        operationText.textContent = "¡Ya han salido todas las bolas!";
+        drawBtn.disabled = true;
+        return;
+      }
+      current = pool.pop();
+      drawn.push(current);
+      answerVisible = false;
+      operationText.textContent = current.operacion;
+      answerBadge.textContent = current.respuesta ?? current.numero;
+      answerBadge.classList.remove("visible");
+      toggleAnswerBtn.disabled = false;
+      toggleAnswerBtn.textContent = "Mostrar resultado";
+      if (pool.length === 0) drawBtn.disabled = true;
+      updateUI();
+    }
+
+    function toggleAnswer() {
+      if (!current) return;
+      answerVisible = !answerVisible;
+      answerBadge.classList.toggle("visible", answerVisible);
+      toggleAnswerBtn.textContent = answerVisible ? "Ocultar resultado" : "Mostrar resultado";
+    }
+
+    function openModal(item) {
+      modalNum.textContent = item.numero;
+      modalOp.textContent = item.operacion;
+      const alreadyDrawn = drawn.some(d => d.numero === item.numero);
+      modalStatus.textContent = alreadyDrawn ? "✅ Ya ha salido en esta partida" : "⏳ Todavía no ha salido";
+      modalBackdrop.classList.add("open");
+    }
+
+    drawBtn.addEventListener("click", drawNext);
+    toggleAnswerBtn.addEventListener("click", toggleAnswer);
+    revealBoardBtn.addEventListener("click", () => {
+      boardRevealed = !boardRevealed;
+      revealBoardBtn.textContent = boardRevealed ? "Ocultar marcas" : "¡Bingo! Mostrar tablero";
+      updateUI();
+    });
+    resetBtn.addEventListener("click", () => {
+      if (confirm("¿Seguro que quieres reiniciar la partida?")) initGame();
+    });
+    closeModalBtn.addEventListener("click", () => modalBackdrop.classList.remove("open"));
+    modalBackdrop.addEventListener("click", e => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
+    });
+
+    jsonInput.addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const list = Array.isArray(parsed) ? parsed : parsed.preguntas;
+          if (!Array.isArray(list) || list.length === 0) {
+            alert("El JSON debe tener un array llamado 'preguntas'.");
+            return;
+          }
+          questions = list;
+          initGame();
+          alert(`¡Cargadas ${questions.length} preguntas correctamente!`);
+        } catch {
+          alert("Error al leer el archivo JSON. Comprueba el formato.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    initGame();
+  </script>
+</body>
+</html>
